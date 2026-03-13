@@ -53,13 +53,10 @@ sudo systemctl enable mlapp
 # 8. Configure Nginx to proxy requests to Gunicorn
 sudo bash -c 'cat > /etc/nginx/sites-available/mlapp << EOF
 server {
-    listen 80;
-    server_name YOUR_EC2_PUBLIC_IP_OR_DOMAIN; # <--- Replace this!
-
-    location / {
-        include proxy_params;
-        proxy_pass http://unix:/home/ubuntu/mlproject-reploy/mlapp.sock;
-    }
+   location / {
+    include proxy_params;
+    proxy_pass http://127.0.0.1:5001; # Point to the new port
+}
 }
 EOF'
 
