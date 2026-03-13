@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Model UI Template</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  :root{
+    --bg:#fafafa; --surface:#ffffff; --card:#ffffff;
+    --border:#eaeaea; --accent:#111111; --text:#111111;
+    --muted:#666666; --radius:4px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;min-height:100vh;}
+  
+  header{background:var(--surface);padding:32px 40px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:16px;}
+  header h1{font-size:1.4rem;font-weight:500;}
+  header p{color:var(--muted);font-size:0.9rem;margin-top:4px;}
+
+  main{padding:40px;max-width:1200px;margin:0 auto;}
+  .section{animation:fadeIn .3s ease;}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+
+  .section-title{font-size:1.2rem;font-weight:500;margin-bottom:8px;}
+  .section-desc{color:var(--muted);font-size:0.95rem;margin-bottom:32px;max-width:800px;line-height:1.5;}
+
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:32px;}
+  @media(max-width:900px){.grid2{grid-template-columns:1fr;}}
+
+  .card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:32px;}
+  .card h3{font-size:1.05rem;font-weight:500;margin-bottom:8px;}
+  .card p{color:var(--muted);font-size:0.9rem;margin-bottom:24px;}
+
+  .stat-row{display:flex;gap:32px;flex-wrap:wrap;margin-bottom:40px;}
+  .stat{flex:1;min-width:120px;border-left: 2px solid var(--border); padding-left: 16px;}
+  .stat .val{font-size:2rem;font-weight:400;letter-spacing:-0.5px;}
+  .stat .lbl{font-size:0.8rem;color:var(--muted);margin-top:8px;text-transform:uppercase;letter-spacing:0.5px;}
+  
+  .form-group{margin-bottom:20px;}
+  .form-group label{display:block;font-size:0.85rem;color:var(--muted);margin-bottom:8px;font-weight:500;}
+  .form-group input,.form-group select{width:100%;padding:12px 16px;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);color:var(--text);font-size:0.95rem;font-family:'Inter',sans-serif;outline:none;transition: border-color 0.2s;}
+  .form-group input:focus,.form-group select:focus{border-color:var(--text);}
+  
+  .btn{display:inline-block;padding:14px 24px;background:var(--text);color:var(--surface);border:none;border-radius:var(--radius);font-size:0.95rem;font-weight:500;font-family:'Inter',sans-serif;cursor:pointer;width:100%;margin-top:8px;transition:opacity .2s, transform 0.1s;}
+  .btn:hover{opacity:0.9;}
+  .btn:active{transform: scale(0.98);}
+
+  .result-box{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);padding:24px;margin-top:24px;display:none;text-align:center; animation: fadeIn 0.4s ease;}
+  .result-box .pred-label{font-size:0.85rem;color:var(--muted);margin-bottom:8px;text-transform:uppercase;letter-spacing:0.5px;font-weight:500;}
+  .result-box .pred-val{font-size:2rem;font-weight:600;color:var(--accent);}
+  .result-box .pred-note{font-size:0.9rem; color:var(--muted); margin-top: 8px;}
+
+  .data-table{width:100%;border-collapse:collapse;font-size:0.9rem;}
+  .data-table th{padding:12px 16px;text-align:left;color:var(--muted);border-bottom:1px solid var(--border);font-weight:500;background:var(--bg);}
+  .data-table td{padding:12px 16px;border-bottom:1px solid var(--border);}
+  .badge{padding:4px 8px;border-radius:var(--radius);font-size:0.75rem;background:var(--bg);border:1px solid var(--border);color:var(--text);font-weight:500;}
+  .badge.success{background:#e6f4ea;color:#137333;border-color:#ceead6;}
+  .badge.error{background:#fce8e6;color:#c5221f;border-color:#fad2cf;}
+
+  .canvas-wrap{position:relative;height:280px;margin-top:16px;}
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>{{ model_name|default('[Model Name]') }} UI Interface</h1>
+    <p>Interactive frontend for your trained machine learning model</p>
+  </div>
+</header>
+
+<main>
+<div class="section">
+  <div class="section-title">Model Overview</div>
+  <div class="section-desc">Add a brief description here of what your model predicts, what algorithm was used, and what dataset it was trained on.</div>
+
+  <!-- Key Metrics Row -->
+  <div class="stat-row">
+    <div class="stat">
+      <div class="val" id="metric1_val">95%</div>
+      <div class="lbl" id="metric1_lbl">Metric 1 (e.g. Accuracy)</div>
+    </div>
+    <div class="stat">
+      <div class="val" id="metric2_val">0.89</div>
+      <div class="lbl" id="metric2_lbl">Metric 2 (e.g. R² Score)</div>
+    </div>
+    <div class="stat">
+      <div class="val" id="metric3_val">150</div>
+      <div class="lbl" id="metric3_lbl">Training Samples</div>
+    </div>
+    <div class="stat">
+      <div class="val" id="metric4_val">4</div>
+      <div class="lbl" id="metric4_lbl">Features Used</div>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <!-- Interactive Prediction Form -->
+    <div class="card">
+      <h3>Run Inference</h3>
+      <p>Enter feature values to obtain a model prediction.</p>
+      
+      <!-- Feature Inputs: Replace/Add as needed for your model -->
+      <div class="form-group">
+        <label>Feature 1 Name</label>
+        <input type="number" id="input_feat1" value="10" placeholder="e.g. 10"/>
+      </div>
+      
+      <div class="form-group">
+        <label>Feature 2 Name</label>
+        <input type="number" id="input_feat2" value="25.5" step="0.1" placeholder="e.g. 25.5"/>
+      </div>
+      
+      <div class="form-group">
+        <label>Categorical Feature (Optional)</label>
+        <select id="input_feat3">
+          <option value="cat_a">Category A</option>
+          <option value="cat_b">Category B</option>
+        </select>
+      </div>
+
+      <button class="btn" onclick="runPrediction()">Generate Prediction</button>
+      
+      <!-- Prediction Results Display -->
+      <div class="result-box" id="prediction_result">
+        <div class="pred-label">Model Prediction</div>
+        <div class="pred-val" id="pred_output_value">—</div>
+        <div class="pred-note" id="pred_output_note">Confidence details or notes here.</div>
+      </div>
+    </div>
+
+    <!-- Visualization Placeholder -->
+    <div class="card">
+      <h3>Model Performance</h3>
+      <p>Visual representation of model fit or feature importance.</p>
+      <div class="canvas-wrap">
+        <canvas id="modelChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Data Table Placeholder -->
+  <div class="card" style="margin-top:32px;">
+    <h3>Dataset Sample</h3>
+    <p>A sample of the data used to train or evaluate this model.</p>
+    <div style="overflow-x:auto;">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Feature 1</th>
+            <th>Feature 2</th>
+            <th>Categorical</th>
+            <th>Actual Target</th>
+            <th>Predicted Target</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="data_table_body">
+          <!-- Rows will be populated by JS -->
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+</main>
+
+<script>
+// ============================================================================
+// TEMPLATE CONFIGURATION & LOGIC
+// Update this section to integrate your actual model logic or API calls.
+// ============================================================================
+
+// --- 1. PREDICTION LOGIC ---
+function runPrediction() {
+  // A. Gather inputs
+  const f1 = parseFloat(document.getElementById('input_feat1').value);
+  const f2 = parseFloat(document.getElementById('input_feat2').value);
+  const f3 = document.getElementById('input_feat3').value;
+
+  // B. Implement Model Inference (Replace this placeholder logic)
+  // For ML models, this is typically an API call to a backend (e.g. Flask/Django)
+  // or a simple local JS approximation if the math is straightforward.
+  let predictedValue = (f1 * 2) + (f2 * 0.5); 
+  let note = "Example baseline calculation used.";
+
+  if(f3 === 'cat_b') predictedValue += 15;
+
+  // C. Update UI
+  const resBox = document.getElementById('prediction_result');
+  const valDisplay = document.getElementById('pred_output_value');
+  const noteDisplay = document.getElementById('pred_output_note');
+  
+  resBox.style.display = 'block';
+  // Format based on classification vs regression
+  valDisplay.textContent = `Result: ${predictedValue.toFixed(2)}`; 
+  noteDisplay.textContent = note;
+}
+
+// --- 2. SAMPLE DATA TABLE ---
+const sampleData = [
+  { f1: 10, f2: 25.5, f3: 'Category A', actual: 32.75, pred: 32.75, correct: true },
+  { f1: 15, f2: 10.0, f3: 'Category B', actual: 50.00, pred: 45.00, correct: false },
+  { f1: 5,  f2: 40.0, f3: 'Category A', actual: 30.00, pred: 30.00, correct: true },
+];
+
+function renderTable() {
+  const tbody = document.getElementById('data_table_body');
+  tbody.innerHTML = '';
+  sampleData.forEach(row => {
+    const badgeHtml = row.correct 
+      ? `<span class="badge success">✓ Expected</span>` 
+      : `<span class="badge error">✗ Deviation</span>`;
+
+    tbody.innerHTML += `
+      <tr>
+        <td>${row.f1}</td>
+        <td>${row.f2}</td>
+        <td>${row.f3}</td>
+        <td>${row.actual.toFixed(2)}</td>
+        <td>${row.pred.toFixed(2)}</td>
+        <td>${badgeHtml}</td>
+      </tr>
+    `;
+  });
+}
+renderTable();
+
+// --- 3. CHART INTEGRATION (Chart.js) ---
+const chartDefaults = {
+  responsive: true, maintainAspectRatio: false,
+  plugins: { legend: { labels: { color: '#666666', font: { family: 'Inter' } } } },
+  scales: { 
+    x: { ticks: { color: '#666666' }, grid: { color: '#eaeaea' } }, 
+    y: { ticks: { color: '#666666' }, grid: { color: '#eaeaea' } }
+  }
+};
+
+// Example Scatter Chart (Actual vs Predicted)
+const ctx = document.getElementById('modelChart').getContext('2d');
+new Chart(ctx, {
+  type: 'scatter',
+  data: {
+    datasets: [
+      {
+        label: 'Actual Values',
+        data: sampleData.map(d => ({ x: d.f1, y: d.actual })),
+        backgroundColor: '#eaeaea',
+        pointRadius: 6
+      },
+      {
+        label: 'Predicted Values',
+        data: sampleData.map(d => ({ x: d.f1, y: d.pred })),
+        backgroundColor: '#111111',
+        pointRadius: 6,
+        showLine: true,
+        fill: false,
+        borderColor: '#111111'
+      }
+    ]
+  },
+  options: {
+    ...chartDefaults,
+    scales: {
+      x: { title: { display: true, text: 'Feature 1', color: '#666666' }, ...chartDefaults.scales.x },
+      y: { title: { display: true, text: 'Target Value', color: '#666666' }, ...chartDefaults.scales.y }
+    }
+  }
+});
+</script>
+</body>
+</html>

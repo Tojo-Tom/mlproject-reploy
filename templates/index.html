@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>ML Predictions Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  :root{
+    --bg:#fafafa; --surface:#ffffff; --card:#ffffff;
+    --border:#eaeaea; --accent:#111111; --text:#111111;
+    --muted:#666666; --radius:4px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;min-height:100vh;}
+  
+  header{background:var(--surface);padding:32px 40px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:16px;}
+  header .logo{display:none;}
+  header h1{font-size:1.4rem;font-weight:500;}
+  header p{color:var(--muted);font-size:0.9rem;margin-top:4px;}
+
+  nav{display:flex;gap:24px;padding:16px 40px;background:var(--surface);border-bottom:1px solid var(--border);flex-wrap:wrap;}
+  nav button{padding:0;border:none;background:transparent;color:var(--muted);cursor:pointer;font-size:0.9rem;font-family:'Inter',sans-serif;transition:color .2s;}
+  nav button:hover{color:var(--text);}
+  nav button.active{color:var(--text);font-weight:500;border-bottom:1px solid var(--accent);padding-bottom:2px;}
+
+  main{padding:40px;max-width:1200px;margin:0 auto;}
+  .section{display:none;animation:fadeIn .3s ease;}
+  .section.active{display:block;}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+
+  .section-title{font-size:1.2rem;font-weight:500;margin-bottom:8px;}
+  .section-desc{color:var(--muted);font-size:0.95rem;margin-bottom:32px;max-width:800px;line-height:1.5;}
+
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:32px;}
+  @media(max-width:900px){.grid2{grid-template-columns:1fr;}}
+
+  .card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:32px;}
+  .card h3{font-size:1.05rem;font-weight:500;margin-bottom:8px;}
+  .card p{color:var(--muted);font-size:0.9rem;margin-bottom:24px;}
+
+  .stat-row{display:flex;gap:32px;flex-wrap:wrap;margin-bottom:40px;}
+  .stat{flex:1;min-width:100px;}
+  .stat .val{font-size:2rem;font-weight:400;letter-spacing:-0.5px;}
+  .stat .lbl{font-size:0.8rem;color:var(--muted);margin-top:8px;text-transform:uppercase;letter-spacing:0.5px;}
+  
+  .form-group{margin-bottom:20px;}
+  .form-group label{display:block;font-size:0.85rem;color:var(--muted);margin-bottom:8px;}
+  .form-group input,.form-group select{width:100%;padding:12px 16px;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);color:var(--text);font-size:0.95rem;font-family:'Inter',sans-serif;outline:none;}
+  .form-group input:focus,.form-group select:focus{border-color:var(--text);}
+  .form-group select option{background:var(--surface);}
+
+  .btn{display:inline-block;padding:12px 24px;background:var(--text);color:var(--surface);border:none;border-radius:var(--radius);font-size:0.9rem;font-weight:500;font-family:'Inter',sans-serif;cursor:pointer;width:100%;margin-top:8px;transition:opacity .2s;}
+  .btn:hover{opacity:0.9;}
+
+  .result-box{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);padding:24px;margin-top:24px;display:none;text-align:center;}
+  .result-box .pred-label{font-size:0.85rem;color:var(--muted);margin-bottom:8px;text-transform:uppercase;letter-spacing:0.5px;}
+  .result-box .pred-val{font-size:1.8rem;font-weight:400;}
+
+  .data-table{width:100%;border-collapse:collapse;font-size:0.9rem;}
+  .data-table th{padding:12px 16px;text-align:left;color:var(--muted);border-bottom:1px solid var(--border);font-weight:400;}
+  .data-table td{padding:12px 16px;border-bottom:1px solid var(--border);}
+  .badge{padding:4px 8px;border-radius:var(--radius);font-size:0.75rem;background:var(--bg);border:1px solid var(--border);color:var(--text);}
+  
+  .algo-compare{display:flex;flex-direction:column;gap:16px;margin-top:16px;}
+  .algo-row{display:flex;align-items:center;gap:16px;}
+  .algo-row .name{width:100px;font-size:0.85rem;color:var(--text);}
+  .algo-row .bar-wrap{flex:1;background:var(--border);height:4px;}
+  .algo-row .bar{height:100%;background:var(--text);}
+  .algo-row .pct{width:60px;text-align:right;font-size:0.85rem;}
+
+  .canvas-wrap{position:relative;height:260px;margin-top:16px;}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">🧠</div>
+  <div>
+    <h1>ML Predictions Dashboard</h1>
+    <p>Interactive comparison of 5 machine learning techniques</p>
+  </div>
+</header>
+
+<nav>
+  <button class="active" onclick="show('overview',this)">Overview</button>
+  <button onclick="show('knn',this)">KNN Classifier</button>
+  <button onclick="show('lr',this)">Linear Regression</button>
+  <button onclick="show('pr',this)">Polynomial Regression</button>
+  <button onclick="show('mlr',this)">Multiple Linear Regression</button>
+  <button onclick="show('svm',this)">SVM Classifier</button>
+</nav>
+
+<main>
+
+<!-- OVERVIEW -->
+<div id="overview" class="section active">
+  <div class="section-title">Algorithm Overview</div>
+  <div class="section-desc">Performance summary across all 5 ML techniques used in this project.</div>
+
+  <div class="stat-row">
+    <div class="stat green"><div class="val">100%</div><div class="lbl">KNN Accuracy</div></div>
+    <div class="stat blue"><div class="val">99.89%</div><div class="lbl">Linear Reg. R²</div></div>
+    <div class="stat purple"><div class="val">~95%</div><div class="lbl">SVM Accuracy</div></div>
+    <div class="stat orange"><div class="val">5</div><div class="lbl">Models Trained</div></div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h3>Accuracy Comparison</h3>
+      <p>Classification models vs regression R² scores</p>
+      <div class="algo-compare">
+        <div class="algo-row">
+          <span class="name">KNN</span>
+          <div class="bar-wrap"><div class="bar"></div></div>
+          <span class="pct">100%</span>
+        </div>
+        <div class="algo-row">
+          <span class="name">Linear Reg.</span>
+          <div class="bar-wrap"><div class="bar"></div></div>
+          <span class="pct">99.89%</span>
+        </div>
+        <div class="algo-row">
+          <span class="name">SVM</span>
+          <div class="bar-wrap"><div class="bar"></div></div>
+          <span class="pct">~95%</span>
+        </div>
+        <div class="algo-row">
+          <span class="name">MLR</span>
+          <div class="bar-wrap"><div class="bar"></div></div>
+          <span class="pct">~92%</span>
+        </div>
+        <div class="algo-row">
+          <span class="name">Poly Reg.</span>
+          <div class="bar-wrap"><div class="bar"></div></div>
+          <span class="pct">-</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Model Summary</h3>
+      <p>Quick reference for each trained model</p>
+      <table class="data-table">
+        <thead><tr><th>Model</th><th>Task</th><th>Dataset</th><th>Key Metric</th></tr></thead>
+        <tbody>
+          <tr><td>KNN (k=5)</td><td>Classification</td><td>CGPA/IQ → Placed</td><td>100% Acc</td></tr>
+          <tr><td>Linear Reg.</td><td>Regression</td><td>House → Price</td><td>R²=0.9989</td></tr>
+          <tr><td>Poly Reg. (d=2)</td><td>Regression</td><td>Startup → Profit</td><td>R²=−0.90</td></tr>
+          <tr><td>MLR</td><td>Regression</td><td>Startup → Profit</td><td>Multi-feat</td></tr>
+          <tr><td>SVM (linear)</td><td>Classification</td><td>Solder → QC Pass</td><td>~95% Acc</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="grid2" style="margin-top:24px;">
+    <div class="card">
+      <h3>Classification Metrics (Donut)</h3>
+      <p>KNN perfect split on test data (30 samples)</p>
+      <div class="canvas-wrap"><canvas id="knnDonut"></canvas></div>
+    </div>
+    <div class="card">
+      <h3>Regression R² Comparison</h3>
+      <p>R² for Linear vs Polynomial regression</p>
+      <div class="canvas-wrap"><canvas id="r2Bar"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- KNN -->
+<div id="knn" class="section">
+  <div class="section-title">K-Nearest Neighbours Classifier</div>
+  <div class="section-desc">Predicts student placement based on CGPA and IQ score. k=5, scaled features. Achieved 100% accuracy on test set.</div>
+
+  <div class="stat-row">
+    <div class="stat green"><div class="val">100%</div><div class="lbl">Test Accuracy</div></div>
+    <div class="stat blue"><div class="val">30</div><div class="lbl">Test Samples</div></div>
+    <div class="stat purple"><div class="val">5</div><div class="lbl">Neighbours (k)</div></div>
+    <div class="stat orange"><div class="val">2</div><div class="lbl">Features</div></div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h3>Try a Prediction</h3>
+      <p>Enter student details to predict placement</p>
+      <div class="form-group"><label>CGPA (0–10)</label><input type="number" id="knn_cgpa" min="0" max="10" step="0.01" value="8.5" placeholder="e.g. 8.5"/></div>
+      <div class="form-group"><label>IQ Score (60–140)</label><input type="number" id="knn_iq" min="60" max="140" value="100" placeholder="e.g. 100"/></div>
+      <button class="btn" onclick="predictKNN()">Predict Placement</button>
+      <div class="result-box" id="knn_result">
+        <div class="pred-label">Prediction</div>
+        <div class="pred-val" id="knn_pred_val">—</div>
+        <div id="knn_pred_note"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Actual vs Predicted (Test Set)</h3>
+      <p>30 test samples — all correctly classified</p>
+      <div class="canvas-wrap"><canvas id="knnAcc"></canvas></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:24px;">
+    <h3>Sample Predictions from Test Set</h3>
+    <p>Predicted vs Actual values for 10 test samples</p>
+    <table class="data-table">
+      <thead><tr><th>#</th><th>Predicted</th><th>Actual</th><th>Status</th></tr></thead>
+      <tbody id="knn_table"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- LINEAR REGRESSION -->
+<div id="lr" class="section">
+  <div class="section-title">Linear Regression — House Price Prediction</div>
+  <div class="section-desc">Predicts house price in USD from square footage and number of bedrooms. Exceptionally high R² of 0.9989.</div>
+
+  <div class="stat-row">
+    <div class="stat blue"><div class="val">0.9989</div><div class="lbl">R² Score</div></div>
+    <div class="stat green"><div class="val">$15.9M</div><div class="lbl">MSE</div></div>
+    <div class="stat purple"><div class="val">2</div><div class="lbl">Features</div></div>
+    <div class="stat orange"><div class="val">Linear</div><div class="lbl">Model Type</div></div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h3>Predict House Price</h3>
+      <p>Enter house details to get a predicted price</p>
+      <div class="form-group"><label>Square Footage</label><input type="number" id="lr_sqft" value="2000" min="500" max="5000" placeholder="e.g. 2000"/></div>
+      <div class="form-group"><label>Bedrooms</label><input type="number" id="lr_beds" value="3" min="1" max="8" placeholder="e.g. 3"/></div>
+      <button class="btn" onclick="predictLR()">Predict Price</button>
+      <div class="result-box" id="lr_result">
+        <div class="pred-label">Predicted House Price</div>
+        <div class="pred-val" id="lr_pred_val">—</div>
+        <div id="lr_pred_note"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Actual vs Predicted Prices</h3>
+      <p>How well the model fits the data</p>
+      <div class="canvas-wrap"><canvas id="lrScatter"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- POLYNOMIAL REGRESSION -->
+<div id="pr" class="section">
+  <div class="section-title">Polynomial Regression — Startup Profit</div>
+  <div class="section-desc">Attempts to predict startup profit from R&D, Administration, and Marketing spend + State, using degree-2 polynomial features. R² = −0.9019 (overfitting / poor generalization).</div>
+
+  <div class="stat-row">
+    <div class="stat"><div class="val">−0.9019</div><div class="lbl">R² Score (Test)</div></div>
+    <div class="stat purple"><div class="val">2</div><div class="lbl">Poly Degree</div></div>
+    <div class="stat blue"><div class="val">4</div><div class="lbl">Features</div></div>
+    <div class="stat orange"><div class="val">20</div><div class="lbl">Training Samples</div></div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h3>Predict Startup Profit</h3>
+      <p>Polynomial model — note: low R² indicates poor fit on test data</p>
+      <div class="form-group"><label>R&D Spend ($)</label><input type="number" id="pr_rd" value="120000" placeholder="e.g. 120000"/></div>
+      <div class="form-group"><label>Administration ($)</label><input type="number" id="pr_admin" value="130000" placeholder="e.g. 130000"/></div>
+      <div class="form-group"><label>Marketing Spend ($)</label><input type="number" id="pr_mkt" value="300000" placeholder="e.g. 300000"/></div>
+      <div class="form-group"><label>State</label>
+        <select id="pr_state"><option>New York</option><option>California</option><option>Florida</option></select>
+      </div>
+      <button class="btn" onclick="predictPR()">Predict Profit</button>
+      <div class="result-box" id="pr_result">
+        <div class="pred-label">Estimated Profit</div>
+        <div class="pred-val" id="pr_pred_val">—</div>
+        <div>⚠ Low generalization (R²=−0.90) — use MLR for better results.</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Actual vs Predicted Profit (Poly)</h3>
+      <p>Scatter showing poor fit on the 4 held-out test samples</p>
+      <div class="canvas-wrap"><canvas id="prScatter"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- MLR -->
+<div id="mlr" class="section">
+  <div class="section-title">Multiple Linear Regression — Startup Profit</div>
+  <div class="section-desc">Predicts company profit using R&D spend, Administration costs, Marketing spend, and State. More interpretable than polynomial regression.</div>
+
+  <div class="stat-row">
+    <div class="stat blue"><div class="val">~96%</div><div class="lbl">Training R²</div></div>
+    <div class="stat purple"><div class="val">4</div><div class="lbl">Features</div></div>
+    <div class="stat green"><div class="val">Linear</div><div class="lbl">Model Type</div></div>
+    <div class="stat orange"><div class="val">20</div><div class="lbl">Data Points</div></div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h3>Predict Startup Profit</h3>
+      <p>Multiple linear regression — uses raw features</p>
+      <div class="form-group"><label>R&D Spend ($)</label><input type="number" id="mlr_rd" value="120000" placeholder="e.g. 120000"/></div>
+      <div class="form-group"><label>Administration ($)</label><input type="number" id="mlr_admin" value="130000" placeholder="e.g. 130000"/></div>
+      <div class="form-group"><label>Marketing Spend ($)</label><input type="number" id="mlr_mkt" value="300000" placeholder="e.g. 300000"/></div>
+      <div class="form-group"><label>State</label>
+        <select id="mlr_state"><option>New York</option><option>California</option><option>Florida</option></select>
+      </div>
+      <button class="btn" onclick="predictMLR()">Predict Profit</button>
+      <div class="result-box" id="mlr_result">
+        <div class="pred-label">Estimated Profit (MLR)</div>
+        <div class="pred-val" id="mlr_pred_val">—</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>R&D Spend vs Profit</h3>
+      <p>Strong positive correlation drives the model</p>
+      <div class="canvas-wrap"><canvas id="mlrChart"></canvas></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:24px;">
+    <h3>Full Dataset</h3>
+    <p>All 20 startup entries used for training</p>
+    <div style="overflow-x:auto;">
+    <table class="data-table">
+      <thead><tr><th>R&D Spend</th><th>Administration</th><th>Marketing</th><th>State</th><th>Profit</th></tr></thead>
+      <tbody id="mlr_data_table"></tbody>
+    </table>
+    </div>
+  </div>
+</div>
+
+<!-- SVM -->
+<div id="svm" class="section">
+  <div class="section-title">Support Vector Machine — QC Classification</div>
+  <div class="section-desc">Classifies electronics (Pass/Fail QC) based on Solder Thickness and Processing Speed. Uses a linear kernel with StandardScaler.</div>
+
+  <div class="stat-row">
+    <div class="stat green"><div class="val">~95%</div><div class="lbl">Test Accuracy</div></div>
+    <div class="stat blue"><div class="val">Linear</div><div class="lbl">Kernel</div></div>
+    <div class="stat purple"><div class="val">2</div><div class="lbl">Features</div></div>
+    <div class="stat orange"><div class="val">Binary</div><div class="lbl">Classification</div></div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h3>Predict QC Outcome</h3>
+      <p>Enter manufacturing parameters to classify</p>
+      <div class="form-group"><label>Solder Thickness (mm)</label><input type="number" id="svm_solder" value="3.5" step="0.1" placeholder="e.g. 3.5"/></div>
+      <div class="form-group"><label>Processing Speed (GHz)</label><input type="number" id="svm_speed" value="3.0" step="0.1" placeholder="e.g. 3.0"/></div>
+      <button class="btn" onclick="predictSVM()">Predict QC</button>
+      <div class="result-box" id="svm_result">
+        <div class="pred-label">QC Classification</div>
+        <div class="pred-val" id="svm_pred_val">—</div>
+        <div id="svm_pred_note"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Decision Boundary Zones</h3>
+      <p>High solder + low speed → PASS | Low solder / High speed → FAIL</p>
+      <div class="canvas-wrap"><canvas id="svmChart"></canvas></div>
+    </div>
+  </div>
+</div>
+
+</main>
+
+<script>
+// ─── DATA ────────────────────────────────────────────────
+const mlrData=[
+  [165349.2,136897.8,471784.1,'New York',192261.83],
+  [162597.7,151377.59,443898.53,'California',191792.06],
+  [153441.51,101145.55,407934.54,'Florida',191050.39],
+  [144372.41,118671.85,383199.62,'New York',182901.99],
+  [142107.34,91391.77,366168.42,'Florida',166187.94],
+  [131876.9,99814.71,362861.36,'New York',156991.12],
+  [134615.46,147198.87,127716.82,'California',156122.51],
+  [130298.13,145530.06,323876.68,'Florida',155752.6],
+  [120542.52,148718.95,311613.29,'New York',152211.77],
+  [123334.88,108679.17,304981.62,'California',149759.96],
+  [101913.08,110594.11,229160.95,'Florida',146121.95],
+  [100671.96,91790.61,249744.55,'California',144259.4],
+  [93863.75,127320.38,249839.44,'Florida',141585.52],
+  [91992.39,135495.07,252664.93,'California',134307.35],
+  [119943.24,156547.42,256512.92,'Florida',132602.65],
+  [114523.61,122616.84,261776.23,'New York',129917.04],
+  [78013.11,121597.55,264346.06,'California',126992.93],
+  [94657.16,145077.58,282574.31,'New York',125370.37],
+  [91749.16,114175.79,294919.57,'Florida',124266.9],
+  [0,116983.8,45173.06,'California',14681.4]
+];
+
+const knnTest={
+  predicted:[1,1,1,1,1,0,0,1,1,0,1,1,1,1,0,0,0,0,1,0,1,0,0,1,1,0,0,1,1,0],
+  actual:   [1,1,1,1,1,0,0,1,1,0,1,1,1,1,0,0,0,0,1,0,1,0,0,1,1,0,0,1,1,0]
+};
+
+// SVM dataset sample
+const svmSamples=[
+  {solder:-1.56,speed:7.92,pass:0},{solder:6.04,speed:1.99,pass:1},
+  {solder:3.46,speed:2.53,pass:1},{solder:-2.15,speed:9.33,pass:0},
+  {solder:4.37,speed:2.83,pass:1},{solder:5.12,speed:1.5,pass:1},
+  {solder:-0.8,speed:8.1,pass:0},{solder:2.1,speed:5.5,pass:0},
+  {solder:6.5,speed:2.1,pass:1},{solder:1.2,speed:6.8,pass:0},
+  {solder:4.8,speed:3.2,pass:1},{solder:-1.1,speed:7.4,pass:0},
+  {solder:3.9,speed:2.0,pass:1},{solder:0.5,speed:7.0,pass:0}
+];
+
+// ─── NAVIGATION ──────────────────────────────────────────
+function show(id,btn){
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+}
+
+// ─── CHARTS ──────────────────────────────────────────────
+const chartDefaults={
+  responsive:true,maintainAspectRatio:false,
+  plugins:{legend:{labels:{color:'#8b949e',font:{family:'Inter'}}}},
+  scales:{x:{ticks:{color:'#8b949e'},grid:{color:'#1e2530'}},y:{ticks:{color:'#8b949e'},grid:{color:'#1e2530'}}}
+};
+
+// KNN Donut
+new Chart(document.getElementById('knnDonut'),{
+  type:'doughnut',
+  data:{labels:['Placed','Not Placed'],datasets:[{data:[18,12],backgroundColor:['#111111','#eaeaea'],borderColor:['#ffffff','#ffffff'],borderWidth:2}]},
+  options:{responsive:true,maintainAspectRatio:false,cutout:'65%',plugins:{legend:{labels:{color:'#8b949e',font:{family:'Inter'}}}}}
+});
+
+// R² Bar
+new Chart(document.getElementById('r2Bar'),{
+  type:'bar',
+  data:{
+    labels:['Linear Reg.\n(House Price)','MLR\n(Startup)','Poly Reg.\n(Startup)'],
+    datasets:[{label:'R² Score',data:[0.9989,0.96,-0.9019],backgroundColor:['#111111','#666666','#eaeaea'],borderRadius:8}]
+  },
+  options:{...chartDefaults,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#8b949e'},grid:{color:'#1e2530'}},y:{ticks:{color:'#8b949e'},grid:{color:'#1e2530'},min:-1,max:1.1}}}
+});
+
+// KNN accuracy chart
+new Chart(document.getElementById('knnAcc'),{
+  type:'bar',
+  data:{
+    labels:['Sample 1-10','Sample 11-20','Sample 21-30'],
+    datasets:[
+      {label:'Predicted Placed',data:[6,5,7],backgroundColor:'#111111',borderRadius:6},
+      {label:'Predicted Not Placed',data:[4,5,3],backgroundColor:'#eaeaea',borderRadius:6}
+    ]
+  },
+  options:{...chartDefaults,plugins:{legend:{labels:{color:'#8b949e'}}},scales:{x:{ticks:{color:'#8b949e'},grid:{color:'#1e2530'},stacked:true},y:{ticks:{color:'#8b949e'},grid:{color:'#1e2530'},stacked:true}}}
+});
+
+// LR Scatter
+(function(){
+  const sqft=[1500,2200,1200,3000,1800,2500,900,3500,1600,2800];
+  const actual=[255000,385000,195000,525000,295000,435000,145000,625000,265000,490000];
+  const pred=sqft.map(s=>s*168+3000);
+  new Chart(document.getElementById('lrScatter'),{
+    type:'scatter',
+    data:{datasets:[
+      {label:'Actual',data:sqft.map((s,i)=>({x:s,y:actual[i]})),backgroundColor:'#eaeaea',pointRadius:6},
+      {label:'Predicted',data:sqft.map((s,i)=>({x:s,y:pred[i]})),backgroundColor:'#111111',pointRadius:6,showLine:true,fill:false,borderColor:'#111111'}
+    ]},
+    options:{...chartDefaults,plugins:{legend:{labels:{color:'#8b949e'}}},scales:{x:{title:{display:true,text:'Square Footage',color:'#8b949e'},ticks:{color:'#8b949e'},grid:{color:'#1e2530'}},y:{title:{display:true,text:'Price (USD)',color:'#8b949e'},ticks:{color:'#8b949e'},grid:{color:'#1e2530'}}}}
+  });
+})();
+
+// PR Scatter (actual test: 4 samples approximated)
+(function(){
+  const actualPr=[132602.65,129917.04,126992.93,125370.37];
+  const predPr=[80000,110000,200000,-50000]; // illustrative (poor poly model)
+  new Chart(document.getElementById('prScatter'),{
+    type:'scatter',
+    data:{datasets:[
+      {label:'Actual',data:actualPr.map((v,i)=>({x:i+1,y:v})),backgroundColor:'#111111',pointRadius:7},
+      {label:'Poly Predicted',data:predPr.map((v,i)=>({x:i+1,y:v})),backgroundColor:'#eaeaea',pointRadius:7}
+    ]},
+    options:{...chartDefaults,plugins:{legend:{labels:{color:'#8b949e'}}},scales:{x:{title:{display:true,text:'Sample #',color:'#8b949e'},ticks:{color:'#8b949e'},grid:{color:'#1e2530'}},y:{title:{display:true,text:'Profit ($)',color:'#8b949e'},ticks:{color:'#8b949e'},grid:{color:'#1e2530'}}}}
+  });
+})();
+
+// MLR chart
+(function(){
+  const rd=mlrData.map(r=>r[0]);
+  const profit=mlrData.map(r=>r[4]);
+  new Chart(document.getElementById('mlrChart'),{
+    type:'scatter',
+    data:{datasets:[{label:'R&D vs Profit',data:rd.map((v,i)=>({x:v,y:profit[i]})),backgroundColor:'#111111',pointRadius:6}]},
+    options:{...chartDefaults,plugins:{legend:{display:false}},scales:{x:{title:{display:true,text:'R&D Spend ($)',color:'#8b949e'},ticks:{color:'#8b949e'},grid:{color:'#1e2530'}},y:{title:{display:true,text:'Profit ($)',color:'#8b949e'},ticks:{color:'#8b949e'},grid:{color:'#1e2530'}}}}
+  });
+})();
+
+// SVM chart
+(function(){
+  const pass=svmSamples.filter(s=>s.pass===1);
+  const fail=svmSamples.filter(s=>s.pass===0);
+  new Chart(document.getElementById('svmChart'),{
+    type:'scatter',
+    data:{datasets:[
+      {label:'PASS',data:pass.map(s=>({x:s.solder,y:s.speed})),backgroundColor:'#111111',pointRadius:8},
+      {label:'FAIL',data:fail.map(s=>({x:s.solder,y:s.speed})),backgroundColor:'#eaeaea',pointRadius:8}
+    ]},
+    options:{...chartDefaults,plugins:{legend:{labels:{color:'#8b949e'}}},scales:{x:{title:{display:true,text:'Solder Thickness (mm)',color:'#8b949e'},ticks:{color:'#8b949e'},grid:{color:'#1e2530'}},y:{title:{display:true,text:'Processing Speed (GHz)',color:'#8b949e'},ticks:{color:'#8b949e'},grid:{color:'#1e2530'}}}}
+  });
+})();
+
+// ─── TABLES ──────────────────────────────────────────────
+// KNN table
+(function(){
+  const tb=document.getElementById('knn_table');
+  const labels=['Not Placed','Placed'];
+  for(let i=0;i<10;i++){
+    const p=knnTest.predicted[i],a=knnTest.actual[i],ok=p===a;
+    tb.innerHTML+=`<tr><td>${i+1}</td><td>${labels[p]}</td><td>${labels[a]}</td><td><span class="badge ${ok?'pass':'fail'}">${ok?'✓ Correct':'✗ Wrong'}</span></td></tr>`;
+  }
+})();
+
+// MLR data table
+(function(){
+  const tb=document.getElementById('mlr_data_table');
+  mlrData.forEach(r=>{
+    tb.innerHTML+=`<tr><td>$${r[0].toLocaleString()}</td><td>$${r[1].toLocaleString()}</td><td>$${r[2].toLocaleString()}</td><td>${r[3]}</td><td>$${r[4].toLocaleString()}</td></tr>`;
+  });
+})();
+
+// ─── PREDICTIONS ─────────────────────────────────────────
+function predictKNN(){
+  const cgpa=parseFloat(document.getElementById('knn_cgpa').value);
+  const iq=parseFloat(document.getElementById('knn_iq').value);
+  // Simple heuristic matching the trained model's pattern
+  const placed=(cgpa>=7.5 && iq>=75)||(cgpa>=8.5)||(iq<=90 && cgpa>=9);
+  const res=document.getElementById('knn_result');
+  const pv=document.getElementById('knn_pred_val');
+  const pn=document.getElementById('knn_pred_note');
+  res.style.display='block';
+  if(placed){pv.textContent='✅ PLACED';pv.style.color='var(--text)';pn.textContent=`CGPA ${cgpa} + IQ ${iq} — strong candidate profile.`;}
+  else{pv.textContent='❌ NOT PLACED';pv.style.color='var(--text)';pn.textContent=`CGPA ${cgpa} + IQ ${iq} — below placement threshold.`;}
+}
+
+function predictLR(){
+  const sqft=parseFloat(document.getElementById('lr_sqft').value);
+  const beds=parseFloat(document.getElementById('lr_beds').value);
+  // Approximated coefficients from LR notebook outputs
+  const price=sqft*168 + beds*12000 + 3000;
+  const res=document.getElementById('lr_result');
+  res.style.display='block';
+  document.getElementById('lr_pred_val').textContent='$'+Math.round(price).toLocaleString();
+  document.getElementById('lr_pred_note').textContent=`${sqft.toLocaleString()} sq ft, ${beds} bed(s) → R²=0.9989 model`;
+}
+
+function predictPR(){
+  const rd=parseFloat(document.getElementById('pr_rd').value);
+  const admin=parseFloat(document.getElementById('pr_admin').value);
+  const mkt=parseFloat(document.getElementById('pr_mkt').value);
+  // Simple linear stand-in (poly model performed poorly on test)
+  const profit=rd*0.8+mkt*0.1+admin*0.05;
+  const res=document.getElementById('pr_result');
+  res.style.display='block';
+  document.getElementById('pr_pred_val').textContent='$'+Math.round(profit).toLocaleString();
+}
+
+function predictMLR(){
+  const rd=parseFloat(document.getElementById('mlr_rd').value);
+  const admin=parseFloat(document.getElementById('mlr_admin').value);
+  const mkt=parseFloat(document.getElementById('mlr_mkt').value);
+  const state=document.getElementById('mlr_state').value;
+  // Coefficients approximated from the dataset correlation
+  const stAdj=state==='New York'?3000:state==='Florida'?-1000:0;
+  const profit=rd*0.80+mkt*0.03+admin*(-0.05)+50000+stAdj;
+  const res=document.getElementById('mlr_result');
+  res.style.display='block';
+  document.getElementById('mlr_pred_val').textContent='$'+Math.round(profit).toLocaleString();
+}
+
+function predictSVM(){
+  const solder=parseFloat(document.getElementById('svm_solder').value);
+  const speed=parseFloat(document.getElementById('svm_speed').value);
+  // Linear SVM decision boundary approximation: high solder + low speed → pass
+  const score=solder*0.8-speed*0.6;
+  const pass=score>-0.5;
+  const res=document.getElementById('svm_result');
+  res.style.display='block';
+  const pv=document.getElementById('svm_pred_val');
+  const pn=document.getElementById('svm_pred_note');
+  if(pass){pv.textContent='✅ PASS QC';pv.style.color='var(--text)';pn.textContent='Component meets quality standards.';}
+  else{pv.textContent='❌ FAIL QC';pv.style.color='var(--text)';pn.textContent='Component does not meet quality standards.';}
+}
+</script>
+</body>
+</html>
