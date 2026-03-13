@@ -16,5 +16,5 @@ def model_ui(model_name):
     return render_template('model_template.html', model_name=model_name.replace('_', ' ').title())
 
 if __name__ == '__main__':
-    # Run the Flask app on port 5000 (default)
-    app.run(debug=True, host='0.0.0.0')
+    # Run the Flask app on port 5001
+    app.run(debug=True, host='0.0.0.0', port=5001)
